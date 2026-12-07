@@ -462,6 +462,7 @@ pre.build{background:#141821;color:#e8ecf3;border-radius:12px;padding:14px;font-
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="assets.js"></script>
 <script>
 "use strict";
 /* ============ DADOS — árvores de habilidades (nomes PT do LATAM/bRO, máx. real, pré-requisito [nome, nível]) ============ */
@@ -1484,9 +1485,9 @@ let toastTimer=null;
 function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),3200); }
 
 function showSelect(){ $("view-select").hidden=false; $("view-sim").hidden=true; window.scrollTo({top:0,behavior:"smooth"}); }
-function showSim(){ $("view-select").hidden=true; $("view-sim").hidden=false; const ln=line(); $("simTitle").textContent=ln.nome; $("simPath").textContent=ln.path.join(" › "); const sp=$("simSprite"); if(sp){ sp.src="assets/sprites/"+ln.id+".png"; sp.alt="Sprite de "+ln.path[4]; } window.scrollTo({top:0,behavior:"smooth"}); }
+function showSim(){ $("view-select").hidden=true; $("view-sim").hidden=false; const ln=line(); $("simTitle").textContent=ln.nome; $("simPath").textContent=ln.path.join(" › "); const sp=$("simSprite"); if(sp){ sp.src=assetSrc("assets/sprites/"+ln.id+".png"); sp.alt="Sprite de "+ln.path[4]; } window.scrollTo({top:0,behavior:"smooth"}); }
 function renderLines(){
-  $("lines").innerHTML=LINES.map((ln,i)=>'<button type="button" class="line-btn'+(i===lineIdx?" on":"")+'" data-line="'+i+'" aria-label="Abrir simulador de '+ln.nome+'"><span class="line-art"><img class="line-sprite" src="assets/sprites/'+ln.id+'.png" alt="Sprite de '+ln.path[4]+'" loading="lazy" /></span><b>'+ln.nome+'</b><ul class="path">'+ln.path.slice(1).map(p=>'<li>'+p+'</li>').join("")+'</ul><small>'+ln.desc+'</small><span class="go">Abrir simulador →</span></button>').join("");
+  $("lines").innerHTML=LINES.map((ln,i)=>'<button type="button" class="line-btn'+(i===lineIdx?" on":"")+'" data-line="'+i+'" aria-label="Abrir simulador de '+ln.nome+'"><span class="line-art"><img class="line-sprite" src="'+assetSrc("assets/sprites/"+ln.id+".png")+'" alt="Sprite de '+ln.path[4]+'" loading="lazy" /></span><b>'+ln.nome+'</b><ul class="path">'+ln.path.slice(1).map(p=>'<li>'+p+'</li>').join("")+'</ul><small>'+ln.desc+'</small><span class="go">Abrir simulador →</span></button>').join("");
   document.querySelectorAll("[data-line]").forEach(b=>b.addEventListener("click",()=>{ lineIdx=+b.dataset.line; stage=0; renderAll(); showSim(); }));
 }
 function renderStats(){
@@ -1574,7 +1575,7 @@ function renderSkills(){
     const latamTag=isUnconfirmed(stage,ln)?'<span class="tag latam">Sem confirmação no LATAM</span>':"";
     const mono=s.n.split(" ").filter(w=>!/^(de|da|do|com|e)$/i.test(w)).slice(0,2).map(w=>w.charAt(0)).join("").toUpperCase();
     const icf=skillIconFile(s);
-    const iconHtml=icf?('<span class="icon" aria-hidden="true">'+mono+'<img src="assets/icons/'+icf+'" alt="" loading="lazy" onerror="this.remove()" /></span>'):('<span class="icon" aria-hidden="true">'+mono+'</span>');
+    const iconHtml=icf?('<span class="icon" aria-hidden="true">'+mono+'<img src="'+assetSrc("assets/icons/"+icf)+'" alt="" loading="lazy" onerror="this.remove()" /></span>'):('<span class="icon" aria-hidden="true">'+mono+'</span>');
     return '<li class="skill'+((!reqMet&&v===0)?" off":"")+'">'+
       '<ul class="tags">'+(tag?'<li>'+tag+'</li>':'')+(latamTag?'<li>'+latamTag+'</li>':'')+'</ul>'+
       '<div class="main">'+iconHtml+'<h4>'+s.n+'</h4><button type="button" class="info-btn" data-info="'+i+'" aria-label="Ver descrição de '+s.n+'" title="Descrição de '+s.n+'">i</button></div>'+
@@ -1605,7 +1606,7 @@ function openSkillInfo(s){
   const cur=getAlloc()[stage][stageSkills(ln,stage).indexOf(s)]||0;
   $("skillModalTitle").textContent=s.n;
   $("skillModalEn").textContent=s.en?("Nome em inglês / referência: "+s.en):"";
-  const mic=$("skillModalIcon"); if(mic){ const icf=skillIconFile(s); if(icf){ mic.src="assets/icons/"+icf; mic.alt="Ícone de "+s.n; mic.hidden=false; } else { mic.hidden=true; mic.removeAttribute("src"); } }
+  const mic=$("skillModalIcon"); if(mic){ const icf=skillIconFile(s); if(icf){ mic.src=assetSrc("assets/icons/"+icf); mic.alt="Ícone de "+s.n; mic.hidden=false; } else { mic.hidden=true; mic.removeAttribute("src"); } }
   $("skillModalDesc").innerHTML='<p class="desc"></p>';
   $("skillModalDesc").firstChild.textContent=info.d;
   const lvTitle=$("skillModalLvlTitle"),lvList=$("skillModalLevels");
@@ -1683,7 +1684,7 @@ function buildText(){
   return out;
 }
 function renderBuild(){ $("buildText").textContent=buildText(); saveDraft(); }
-function renderAll(){ renderLines(); renderStats(); renderTraits(); renderSkills(); renderChecks(); renderBuild(); const ln=line(); if($('simTitle')){$('simTitle').textContent=ln.nome; $('simPath').textContent=ln.path.join(' › ');} const sp=$('simSprite'); if(sp){ sp.src='assets/sprites/'+ln.id+'.png'; sp.alt='Sprite de '+ln.path[4]; } }
+function renderAll(){ renderLines(); renderStats(); renderTraits(); renderSkills(); renderChecks(); renderBuild(); const ln=line(); if($('simTitle')){$('simTitle').textContent=ln.nome; $('simPath').textContent=ln.path.join(' › ');} const sp=$('simSprite'); if(sp){ sp.src=assetSrc('assets/sprites/'+ln.id+'.png'); sp.alt='Sprite de '+ln.path[4]; } }
 
 /* ============ AÇÕES ============ */
 $("baseLevel").addEventListener("input",e=>{ baseLevel=+e.target.value; $("baseLevelVal").textContent=baseLevel; renderStats(); renderTraits(); renderChecks(); renderBuild(); });
@@ -1781,7 +1782,7 @@ function renderUserSaved(){
     const card=document.createElement("article");
     card.className="saved-card"; card.setAttribute("data-user-saved","1");
     const when=b.savedAt? new Date(b.savedAt).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
-    card.innerHTML='<div class="saved-head"><img class="saved-sprite" src="assets/sprites/'+ln.id+'.png" alt="Sprite de '+ln.path[4]+'" loading="lazy" /><h3></h3></div><p></p><p class="meta"></p>'+(when?'<p class="saved-date">Salva em '+when+'</p>':"")+'<div class="card-actions"><button type="button" class="btn primary" data-open-saved="'+idx+'">Abrir no simulador →</button><button type="button" class="btn danger btn-trash" data-del-saved="'+idx+'" aria-label="Excluir build salva" title="Excluir esta build salva"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>Excluir</button></div>';
+    card.innerHTML='<div class="saved-head"><img class="saved-sprite" src="'+assetSrc("assets/sprites/"+ln.id+".png")+'" alt="Sprite de '+ln.path[4]+'" loading="lazy" /><h3></h3></div><p></p><p class="meta"></p>'+(when?'<p class="saved-date">Salva em '+when+'</p>':"")+'<div class="card-actions"><button type="button" class="btn primary" data-open-saved="'+idx+'">Abrir no simulador →</button><button type="button" class="btn danger btn-trash" data-del-saved="'+idx+'" aria-label="Excluir build salva" title="Excluir esta build salva"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>Excluir</button></div>';
     card.querySelector("h3").textContent=b.name;
     card.querySelector("p").textContent=ln.nome+" · Nível base "+b.baseLevel+" · Job "+(b.jobLevel||50)+" · "+total+"/245 pontos de habilidade";
     card.querySelector(".meta").innerHTML="STR "+b.stats.FOR+" · AGI "+b.stats.AGI+" · VIT "+b.stats.VIT+"<br>INT "+b.stats.INT+" · DEX "+b.stats.DES+" · LUK "+b.stats.SOR;

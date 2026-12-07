@@ -1,0 +1,9 @@
+{
+  "description": "A Ragnarok LATAM build simulator for PC, with all classes, skill trees, status points and skill point validation.",
+  "entry": "index.html",
+  "managedCronJobs": [],
+  "name": "Simulador Ragnarok Latam",
+  "platformVersion": 15,
+  "runtime": "static",
+  "slug": "simulador-ragnarok-latam"
+}

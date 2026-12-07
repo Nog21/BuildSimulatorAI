@@ -1,6 +1,6 @@
-# BuildSimulatorAI — Simulador de Builds Ragnarok Latam
+# BuildSimulatorAI — Simulador de Builds Ragnarok 
 
-Simulador de builds para **Ragnarok Online Latam (PC)**, feito com ajuda de IA. Monte sua build escolhendo a classe, distribuindo pontos de status, talentos e habilidades por geração, com os totais conferidos automaticamente — no formato do simulador MeuRag.
+Simulador de builds para **Ragnarok Online (PC)**, feito com ajuda de IA. Monte sua build escolhendo a classe, distribuindo pontos de status, talentos e habilidades por geração, com os totais conferidos automaticamente — no formato do simulador MeuRag.
 
 ## O que tem aqui
 

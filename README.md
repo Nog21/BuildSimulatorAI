@@ -22,13 +22,6 @@ Simulador de builds para **Ragnarok Online (PC)**, feito com ajuda de IA. Monte 
 
 Os dados de builds salvas ficam no navegador de quem usa (localStorage) — não são enviados a nenhum servidor.
 
-## Publicar com GitHub Pages
-
-1. No repositório, vá em **Settings → Pages**.
-2. Em **Build and deployment → Source**, escolha **Deploy from a branch**.
-3. Selecione a branch **main** e a pasta **/ (root)**.
-4. Salve — em alguns minutos o site estará em `https://nog21.github.io/BuildSimulatorAI/`.
-
 ## Estrutura do projeto
 
 - `index.html` — o simulador completo (HTML, CSS e JavaScript em um único arquivo)

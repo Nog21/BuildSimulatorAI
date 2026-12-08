@@ -485,7 +485,7 @@ pre.build{background:#141821;color:#e8ecf3;border-radius:12px;padding:16px;font-
           <div class="progress flush"><i id="skillsSummaryBar"></i></div>
         </div>
         <button class="btn primary conf-skills-btn" id="btnOpenSkills" type="button" aria-haspopup="dialog">Conf. Habilidades</button>
-        <p class="hint">Abre numa janela por cima da tela: você arruma as skills e clica em <b>Salvar habilidades</b> pra valer na build. Fechar a janela sem salvar não muda nada.</p>
+        <p class="hint">Abre numa janela por cima da tela: você arruma as skills e clica em <b>Salvar habilidades</b> pra valer na build. Fechar a janela sem salvar não muda nada. Lá dentro dá pra <b>olhar qualquer geração</b> a qualquer momento — mexer nos pontos de uma geração só libera quando as anteriores fecham no acumulado, e os pontos de uma geração nova também podem voltar pras skills das anteriores.</p>
       </section>
     </div>
 
@@ -556,7 +556,7 @@ pre.build{background:#141821;color:#e8ecf3;border-radius:12px;padding:16px;font-
       </section>
     </div>
     <div class="skills-dialog-foot">
-      <p class="skills-foot-note">Só vale quando você salvar — fechar a janela descarta o que foi mexido aqui dentro.</p>
+      <p class="skills-foot-note">Só vale quando você salvar — fechar a janela descarta o que foi mexido aqui dentro. Trocar de aba é livre: geração não liberada abre em modo só visualização.</p>
       <div class="skills-foot-btns">
         <button class="btn" id="btnCancelSkills" type="button">Fechar sem salvar</button>
         <button class="btn primary" id="btnSaveSkills" type="button">Salvar habilidades</button>
@@ -702,6 +702,11 @@ const LINES=[
  s4:[sk("Amanhecer",5,"Ske Rising Sun"),sk("Firmamento",10,"Ske All In The Sky"),sk("Entardecer",5,"Ske Noon Blast"),sk("Elo Celestial",10,"Ske Enchanting Sky"),sk("Explosão Crepuscular",5,"Ske Sunset Blast"),sk("Constelação",5,"Ske Twinkling Galaxy"),sk("Colapso Estelar",5,"Ske Star Burst"),sk("Explosão Galática",5,"Ske Star Cannon"),sk("Anoitecer",5,"Ske Rising Moon"),sk("Chute Meia-Lua",5,"Ske Midnight Kick"),sk("Alvorada",5,"Ske Dawn Break"),sk("Perícia com Livro",10,"Ske War Book Mastery"),sk("Maestria Celestial",10,"Ske Sky Mastery"),sk("Perícia com Talismãs",10,"Soa Talisman Mastery"),sk("Mandala das Feras",5,"Soa Circle Of Directions And Elementals"),sk("Maestria com Almas",10,"Soa Soul Mastery"),sk("Reencarnação das Almas",10,"Soa Soul Of Heaven And Earth"),sk("Convocar Almas",5,"Soa Soul Gathering","Perícia com Almas",5),sk("Talismã do Dragão",5,"Soa Talisman Of Blue Dragon"),sk("Talismã do Tigre",5,"Soa Talisman Of White Tiger"),sk("Talismã da Fênix",5,"Soa Talisman Of Red Phoenix"),sk("Talismã do Jabuti",5,"Soa Talisman Of Black Tortoise"),sk("Talismã das Divindades",5,"Soa Talisman Of Four Bearing God"),sk("Talismã do Ceifeiro",5,"Soa Talisman Of Soul Stealing"),sk("Talismã do Protetor",5,"Soa Talisman Of Protection"),sk("Talismã do Guerreiro",5,"Soa Talisman Of Warrior"),sk("Talismã do Mago",5,"Soa Talisman Of Magician"),sk("Talismã dos Elementos",5,"Soa Talisman Of Five Elements"),sk("Totem de Tutela",5,"Soa Totem Of Tutelary"),sk("Exorcizar Assombração",5,"Soa Exorcism Of Malicious Soul","Necromancia",5),sk("Esguichar Água",7,"Sh Ki Sul Water Spraying"),sk("Unhas de Tigre",7,"Sh Chul Ho Sonic Claw"),sk("Cores do Arco-Íris",7,"Sh Colors Of Hyun Rok"),sk("Maestria Mística",10,"Sh Mystical Creature Mastery"),sk("Festival Marinho",5,"Sh Marine Festival Of Ki Sul"),sk("Rugido do Tigre",7,"Sh Howling Of Chul Ho"),sk("Brisa Silvestre",7,"Sh Hyun Roks Breeze"),sk("Aliança Animal",5,"Sh Temporary Communion"),sk("Luau nas Areias",5,"Sh Sandy Festival Of Ki Sul"),sk("Patada Felina",7,"Sh Hogogong Strike"),sk("Lança Galhada",7,"Sh Hyun Rok Cannon"),sk("Bênção da Natureza",5,"Sh Blessing Of Mystical Creatures"),sk("Ira da Tartaruga",7,"Sh Ki Sul Rampage"),sk("Pacto com Tigre",1,"Sh Commune With Chul Ho"),sk("Pacto com Cervo",1,"Sh Commune With Hyun Rok"),sk("Pacto com Tartaruga",1,"Sh Commune With Ki Sul")]}
 ];
 const CAPS=[9,49,69,69,49];
+/* Tetos ACUMULADOS por geração (soma dos CAPS até ali): 9 · 58 · 127 · 196 · 245.
+   É com eles que o jogo trabalha na prática: os pontos de uma geração nova podem
+   voltar pras habilidades das gerações anteriores, então o que fecha uma geração
+   é o total acumulado até ela — não o total isolado dentro dela. */
+const CUMCAPS=CAPS.map((_,i)=>CAPS.slice(0,i+1).reduce((a,b)=>a+b,0));
 const STAGE_NAMES=["Aprendiz","1ª Classe","2ª Classe","3ª Classe","4ª Classe"];
 /* ============ 02 · ÍCONES — arquivos oficiais das habilidades (assets/icons, fonte: bROWiki/iRO Wiki) ============ */
 const SKILL_ICONS={
@@ -2246,11 +2251,28 @@ function findSkill(name){
   for(let st=0;st<5;st++){const arr=stageSkills(ln,st);for(let i=0;i<arr.length;i++){if(arr[i].n===name)return{st:st,i:i,sk:arr[i]};}}
   return null;
 }
-function stageUnlocked(st){
-  if(st===0)return true;
-  for(let s=0;s<st;s++){if(spent(s)<CAPS[s])return false;}
-  return true;
+/* Total gasto somando todas as gerações até st (inclusive) — inclui pontos que
+   gerações seguintes emprestaram pras anteriores. */
+function spentUpTo(st){ let t=0; for(let s=0;s<=st;s++)t+=spent(s); return t; }
+function totalSpent(){ return spentUpTo(4); }
+/* Maior geração ALCANÇADA: começa no Aprendiz e sobe enquanto o total acumulado
+   até a geração atual fecha o teto acumulado dela. Alcançar a geração seguinte é
+   o que libera os pontos dela — e esses pontos podem ser gastos em qualquer
+   geração até ela, inclusive nas anteriores (a volta que o jogo permite). */
+function highestReached(){
+  let h=0;
+  while(h<4&&spentUpTo(h)>=CUMCAPS[h])h++;
+  return h;
 }
+/* Pontos liberados no momento: o teto acumulado da maior geração alcançada. */
+function availablePoints(){ return CUMCAPS[highestReached()]; }
+/* Geração fechada de verdade: o acumulado até ela — e até todas as anteriores —
+   bate o teto acumulado. É isso que libera a geração seguinte no jogo. */
+function prefixClosed(st){ for(let s=0;s<=st;s++){ if(spentUpTo(s)<CUMCAPS[s])return false; } return true; }
+/* Editar uma geração (subir skill dela) exige tê-la alcançado: todas as gerações
+   anteriores fechadas no acumulado. VISUALIZAR é outra história — qualquer
+   geração pode ser aberta e lida a qualquer momento, só não dá pra mexer. */
+function stageUnlocked(st){ return st<=highestReached(); }
 /* status: custo e pontos */
 function costRaise(v){ if(v<100)return Math.floor((v-1)/10)+2; return 16+Math.floor((v-100)/5)*4; }
 function statSpent(){ let t=0; for(const k in stats){ for(let v=1;v<stats[k];v++)t+=costRaise(v);} return t; }
@@ -2379,16 +2401,17 @@ function renderTabs(){
   $("curPath").textContent=ln.nome;
   $("curMeta").textContent=ln.path.join(" › ")+" · total distribuído: "+[0,1,2,3,4].map(s=>spent(s)+"/"+CAPS[s]).join(" · ");
   $("tabs").innerHTML=[0,1,2,3,4].map(st=>{
-    const un=stageUnlocked(st),full=spent(st)>=CAPS[st];
-    return '<button type="button" role="tab" aria-selected="'+(st===stage)+'" class="tab'+(st===stage?" on":"")+(un?"":" locked")+'" data-stage="'+st+'">'+STAGE_NAMES[st]+' <span class="pts'+(full?" full":"")+'">'+spent(st)+"/"+CAPS[st]+'</span><br><small class="tab-class">'+ln.path[st]+(un?"":" · bloqueada")+'</small></button>';
+    const un=stageUnlocked(st),full=prefixClosed(st),over=spent(st)>CAPS[st];
+    return '<button type="button" role="tab" aria-selected="'+(st===stage)+'" class="tab'+(st===stage?" on":"")+(un?"":" locked")+'" data-stage="'+st+'">'+STAGE_NAMES[st]+' <span class="pts'+(full?" full":"")+'">'+spent(st)+"/"+CAPS[st]+(over?" +":"")+'</span><br><small class="tab-class">'+ln.path[st]+(un?"":" · só visualização")+'</small></button>';
   }).join("");
+  /* Qualquer aba abre, sempre: olhar as skills das gerações seguintes é livre.
+     O que a trava do jogo bloqueia é MEXER nos pontos — isso quem decide é o
+     renderSkills, pelos botões +/− desabilitados enquanto a geração não libera. */
   document.querySelectorAll("[data-stage]").forEach(b=>b.addEventListener("click",()=>{
-    const st=+b.dataset.stage;
-    if(!stageUnlocked(st)){ toast("Trava do jogo: feche a geração anterior em "+CAPS[st-1]+"/"+CAPS[st-1]+" antes de abrir esta. Não dá pra guardar ponto."); return; }
-    stage=st; renderTabs(); renderSkills();
+    stage=+b.dataset.stage; renderTabs(); renderSkills();
   }));
-  const pct=Math.round(spent(stage)/CAPS[stage]*100);
-  const bar=$("progress"); bar.querySelector("i").style.width=pct+"%"; bar.classList.toggle("done",spent(stage)>=CAPS[stage]);
+  const pct=Math.min(100,Math.round(spentUpTo(stage)/CUMCAPS[stage]*100));
+  const bar=$("progress"); bar.querySelector("i").style.width=pct+"%"; bar.classList.toggle("done",prefixClosed(stage));
 }
 function dependentsOf(name){
   const ln=line(),out=[];
@@ -2400,12 +2423,12 @@ function renderSkills(){
   const ln=line(),al=getAlloc(),arr=stageSkills(ln,stage);
   const un=stageUnlocked(stage);
   const note=$("stageNote");
-  if(!un){ note.innerHTML='<div class="lock-note">Geração bloqueada: distribua todos os '+CAPS[stage-1]+' pontos da geração anterior primeiro — no jogo, não se troca de classe com ponto guardado.</div>'; }
-  else if(spent(stage)>=CAPS[stage]){ note.innerHTML='<div class="ok-note">Geração fechada em '+CAPS[stage]+"/"+CAPS[stage]+" — 0 sobrando, 0 perdido. "+(stage<4?"A próxima geração já está liberada.":"Build de habilidades completa!")+'</div>'; }
+  if(!un){ const faltam=CUMCAPS[stage-1]-spentUpTo(stage-1); note.innerHTML='<div class="lock-note">Só visualização por enquanto: você pode olhar todas as skills desta geração, mas mexer nos pontos só libera depois de distribuir os '+CUMCAPS[stage-1]+' pontos acumulados até a '+STAGE_NAMES[stage-1]+' (faltam '+faltam+') — no jogo, não se troca de classe com ponto guardado.</div>'; }
+  else if(prefixClosed(stage)){ note.innerHTML='<div class="ok-note">Geração fechada no acumulado: '+spentUpTo(stage)+"/"+CUMCAPS[stage]+" pontos até aqui — 0 sobrando, 0 perdido. "+(stage<4?"A próxima geração já está liberada — e os pontos dela também podem voltar pras skills daqui e das anteriores.":(totalSpent()>=245?"Build de habilidades completa!":"Falta gastar os pontos liberados nas gerações anteriores ou aqui."))+'</div>'; }
   else if(arr.some(x=>x.q)){ note.innerHTML='<div class="quest-note">Habilidades de <b>platina (quest)</b> desta geração já vêm marcadas como aprendidas, com 1 ponto — elas são aprendidas por quest no jogo e <b>não consomem</b> os '+CAPS[stage]+' pontos da geração.</div>'; }
   else{ note.innerHTML=""; }
   $("boardStage").textContent=STAGE_NAMES[stage]+" — "+ln.path[stage];
-  $("boardPts").textContent=spent(stage)+" / "+CAPS[stage]+" pontos";
+  $("boardPts").textContent=spent(stage)+" nesta geração (base "+CAPS[stage]+") · "+totalSpent()+" / "+availablePoints()+" pontos liberados";
   $("skills").innerHTML=arr.map((s,i)=>{
     if(s.q){
       const monoQ=s.n.split(" ").filter(w=>!/^(de|da|do|com|e)$/i.test(w)).slice(0,2).map(w=>w.charAt(0)).join("").toUpperCase();
@@ -2420,7 +2443,12 @@ function renderSkills(){
     }
     const v=al[stage][i];
     const reqMet=!s.r||skillLevelByName(s.r)>=s.rl;
-    const poolFull=spent(stage)>=CAPS[stage];
+    /* O teto não é mais o da geração isolada: é o total liberado (acumulado até a
+       maior geração alcançada). Por isso uma geração anterior pode passar do seu
+       CAPS usando pontos da seguinte — e uma geração não alcançada segue com o +
+       desabilitado, mesmo aberta pra visualização. Tirar ponto continua liberado
+       (com dependente zerado), pra dar pra corrigir a build em qualquer estado. */
+    const poolFull=totalSpent()>=availablePoints();
     const canUp=un&&reqMet&&!poolFull&&v<s.m;
     const deps=dependentsOf(s.n);
     const canDown=v>0&&deps.length===0;
@@ -2439,8 +2467,9 @@ function renderSkills(){
   document.querySelectorAll("[data-sk]").forEach(b=>b.addEventListener("click",()=>{
     const i=+b.dataset.sk,d=+b.dataset.d,s=arr[i];
     if(d>0){
+      if(!stageUnlocked(stage)){ toast("Só visualização: feche as gerações anteriores no acumulado ("+spentUpTo(stage-1)+"/"+CUMCAPS[stage-1]+" até a "+STAGE_NAMES[stage-1]+") pra liberar os pontos desta."); return; }
       if(s.r&&skillLevelByName(s.r)<s.rl){ toast("Pré-requisito faltando: "+s.r+" nível "+s.rl+"."); return; }
-      if(spent(stage)>=CAPS[stage]){ toast("Geração cheia em "+CAPS[stage]+"/"+CAPS[stage]+". Tire ponto de outra skill desta geração."); return; }
+      if(totalSpent()>=availablePoints()){ toast("Sem ponto liberado sobrando: você já usou os "+availablePoints()+" pontos até a "+STAGE_NAMES[highestReached()]+". Feche o acumulado da geração atual pra liberar os pontos da seguinte — ou tire ponto de alguma skill, de qualquer geração."); return; }
       al[stage][i]++;
     }else{
       const deps=dependentsOf(s.n);
@@ -2507,8 +2536,8 @@ function renderSkillsSummary(){
   const list=$("skillsSummaryList"); if(!list)return;
   const ln=line();
   list.innerHTML=[0,1,2,3,4].map(st=>{
-    const sp=spent(st),full=sp>=CAPS[st],un=stageUnlocked(st);
-    return '<li><span class="ss-name"><b>'+STAGE_NAMES[st]+'</b> · '+ln.path[st]+(un?"":" · bloqueada")+'</span><span class="ss-pts'+(full?" full":"")+'">'+sp+"/"+CAPS[st]+(full?" ✓":"")+'</span></li>';
+    const sp=spent(st),full=prefixClosed(st),un=stageUnlocked(st),over=sp>CAPS[st];
+    return '<li><span class="ss-name"><b>'+STAGE_NAMES[st]+'</b> · '+ln.path[st]+(un?"":" · só visualização")+'</span><span class="ss-pts'+(full?" full":"")+'">'+sp+"/"+CAPS[st]+(over?" (+"+(sp-CAPS[st])+" de gerações seguintes)":"")+(full?" ✓":"")+'</span></li>';
   }).join("");
   const total=[0,1,2,3,4].reduce((a,s)=>a+spent(s),0);
   const t=$("skillsSummaryTotal"); if(t)t.textContent=total+" / 245 pontos";
@@ -2586,7 +2615,7 @@ function buildText(includeNotes){
   let total=0;
   for(let st=0;st<5;st++){
     const arr=stageSkills(ln,st);
-    out+="\n"+STAGE_NAMES[st].toUpperCase()+" — "+ln.path[st]+" ("+spent(st)+"/"+CAPS[st]+")\n";
+    out+="\n"+STAGE_NAMES[st].toUpperCase()+" — "+ln.path[st]+" ("+spent(st)+"/"+CAPS[st]+(spent(st)>CAPS[st]?"; inclui "+(spent(st)-CAPS[st])+" ponto(s) vindos de gerações seguintes":"")+")\n";
     let any=false;
     arr.forEach((s,i)=>{ if(!s.q&&al[st][i]>0){ out+="- "+s.n+": "+al[st][i]+"/"+s.m+"\n"; any=true; } });
     if(!any)out+="- (nenhum ponto distribuído)\n";
@@ -2594,7 +2623,7 @@ function buildText(includeNotes){
     if(qs.length)out+="Platina (quest — aprendida, sem custo de ponto): "+qs.map(x=>x.n+" 1/1").join(", ")+"\n";
     total+=spent(st);
   }
-  out+="\nTOTAL DE HABILIDADE: "+total+"/245 pontos · "+([0,1,2,3,4].every(st=>spent(st)===CAPS[st])?"todas as gerações fechadas, 0 sobrando":"gerações pendentes — ver totais acima");
+  out+="\nTOTAL DE HABILIDADE: "+total+"/245 pontos · "+(total===245&&[0,1,2,3,4].every(st=>prefixClosed(st))?"todas as gerações fechadas, 0 sobrando":"gerações pendentes — ver totais acima");
   /* Observações só entram no texto copiado/exportado (includeNotes !== false).
      Na prévia da tela elas ficam de fora: o campo de observações fica logo ao lado
      e repetir o mesmo texto nos dois lugares só ocupava espaço. */
@@ -2637,13 +2666,26 @@ function validateImport(data){
   if(tkeys.reduce((a,k)=>a+data.t[k],0)>traitPoolTotal(data.b))return "os talentos estouram os pontos do nível base — código adulterado";
   if(!Array.isArray(data.a)||data.a.length!==5)return "a distribuição de habilidades está incompleta";
   const lvl={};
+  const genSums=[];
   for(let st=0;st<5;st++){
     const arr=stageSkills(ln,st),row=data.a[st];
     if(!Array.isArray(row)||row.length!==arr.length)return "habilidades inválidas na geração "+(st+1);
     let sum=0;
     for(let i=0;i<arr.length;i++){ const v=row[i]; if(arr[i].q){ if(!Number.isInteger(v)||v<0||v>1)return "nível inválido em “"+arr[i].n+"” (habilidade de quest)"; lvl[arr[i].n]=1; continue; } if(!Number.isInteger(v)||v<0||v>arr[i].m)return "nível inválido em “"+arr[i].n+"” (máx. "+arr[i].m+")"; sum+=v; lvl[arr[i].n]=v; }
-    if(sum>CAPS[st])return "a geração "+(st+1)+" estoura o teto de "+CAPS[st]+" pontos — código adulterado";
-    if(sum>0){ for(let p=0;p<st;p++){ const ps=data.a[p].reduce((a,b)=>a+b,0); if(ps<CAPS[p])return "a geração "+(st+1)+" tem pontos, mas a anterior não está fechada — no jogo não dá pra guardar ponto"; } }
+    /* Sem teto isolado por geração: uma geração pode passar do seu CAPS com pontos
+       vindos das seguintes. Quem manda é o acumulado (bloco logo abaixo). */
+    genSums.push(sum);
+  }
+  /* Regras acumuladas do jogo: o total nunca passa de 245; e se há qualquer ponto
+     gasto em gerações depois da geração st, o acumulado até st tem que estar
+     fechado no teto acumulado dela — ninguém troca de classe com ponto guardado,
+     mas depois da troca os pontos novos podem voltar pras gerações anteriores. */
+  const genTotal=genSums.reduce((a,b)=>a+b,0);
+  if(genTotal>245)return "o total de habilidades estoura os 245 pontos — código adulterado";
+  for(let st=0;st<4;st++){
+    const prefix=genSums.slice(0,st+1).reduce((a,b)=>a+b,0);
+    const later=genTotal-prefix;
+    if(later>0&&prefix<CUMCAPS[st])return "há pontos em gerações seguintes, mas o acumulado até a geração "+(st+1)+" não está fechado ("+prefix+"/"+CUMCAPS[st]+") — no jogo não dá pra guardar ponto";
   }
   for(let st=0;st<5;st++){ const arr=stageSkills(ln,st); for(let i=0;i<arr.length;i++){ const s=arr[i]; if(data.a[st][i]>0&&s.r&&(lvl[s.r]||0)<s.rl)return "pré-requisito faltando: “"+s.n+"” exige "+s.r+" nível "+s.rl; } }
   if(data.n!==undefined&&typeof data.n!=="string")return "observações inválidas";
